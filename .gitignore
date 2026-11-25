@@ -12,6 +12,7 @@ wandb/
 outputs/
 out/
 datasets/
+data/
 
 # editors / OS
 .DS_Store
