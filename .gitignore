@@ -1,0 +1,29 @@
+__pycache__/
+*.pyc
+*.log
+*.pt
+*.ckpt
+*.pth
+*.bin
+
+.cache/
+.env
+wandb/
+outputs/
+out/
+datasets/
+
+# editors / OS
+.DS_Store
+.vscode/
+.idea/
+
+# temp / runtime junk
+core.*
+Environment
+exps/
+*.whl
+
+# OmniSET: notebooks + runtime outputs
+OmniSET/notebooks/
+OmniSET/outputs/
