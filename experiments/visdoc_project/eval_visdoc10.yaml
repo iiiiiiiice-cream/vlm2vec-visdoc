@@ -1,0 +1,52 @@
+# 10-dataset VisDoc eval suite for the personal project (subset of experiments/public/eval/visdoc.yaml)
+# in-domain: ViDoRe v1 x4, VisRAG x2 | OOD: ViDoRe v2 x2, ViDoSeek, MMLongBench
+ViDoRe_arxivqa:
+    dataset_parser: vidore
+    dataset_name: ViDoRe_arxivqa
+    image_root: visdoc-tasks/images/ViDoRe_arxivqa
+    eval_type: global
+ViDoRe_docvqa:
+    dataset_parser: vidore
+    dataset_name: ViDoRe_docvqa
+    image_root: visdoc-tasks/images/ViDoRe_docvqa
+    eval_type: global
+ViDoRe_infovqa:
+    dataset_parser: vidore
+    dataset_name: ViDoRe_infovqa
+    image_root: visdoc-tasks/images/ViDoRe_infovqa
+    eval_type: global
+ViDoRe_tabfquad:
+    dataset_parser: vidore
+    dataset_name: ViDoRe_tabfquad
+    image_root: visdoc-tasks/images/ViDoRe_tabfquad
+    eval_type: global
+ViDoRe_esg_reports_v2:
+    dataset_parser: vidore
+    dataset_name: ViDoRe_esg_reports_v2
+    image_root: visdoc-tasks/images/esg_reports_v2
+    eval_type: global
+ViDoRe_economics_reports_v2:
+    dataset_parser: vidore
+    dataset_name: ViDoRe_economics_reports_v2
+    image_root: visdoc-tasks/images/economics_reports_v2
+    eval_type: global
+VisRAG_ChartQA:
+    dataset_parser: visrag
+    dataset_name: VisRAG_ChartQA
+    image_root: visdoc-tasks/images/VisRAG_ChartQA
+    eval_type: global
+VisRAG_SlideVQA:
+    dataset_parser: visrag
+    dataset_name: VisRAG_SlideVQA
+    image_root: visdoc-tasks/images/VisRAG_SlideVQA
+    eval_type: global
+ViDoSeek-page:
+    dataset_parser: vidore
+    dataset_name: ViDoSeek-page
+    image_root: visdoc-tasks/images/ViDoSeek-page
+    eval_type: global
+MMLongBench-page:
+    dataset_parser: vidore
+    dataset_name: MMLongBench-page
+    image_root: visdoc-tasks/images/MMLongBench-page
+    eval_type: global

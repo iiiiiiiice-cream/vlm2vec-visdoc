@@ -74,8 +74,9 @@
 - [x] 阶段 0.1：git 初始化 + GitHub 推送（`a1087ab`）
 - [x] 阶段 0.2：代码主线走读（train.py / collator / model.py / loss / GradCache）
 - [x] 阶段 0.3：实验计划（本文档）
-- [ ] 阶段 0.4：下载训练数据（colpali_train_set、VisRAG-Ret-Train）（进行中：colpali 22G/约24G）
-- [x] 阶段 0.5：精简单卡训练配置（`train_data.yaml` + `train_1x4090.sh`，阶段 0.4 后移到此处）
+- [x] 阶段 0.4（改版）：数据改为**服务器端下载**（省本地流量）：`setup_server.sh`（colpali 走 ModelScope + visdoc 评测集走 hf-mirror）；本地仅留 1 分片样本（可选）
+- [x] 阶段 0.5：精简单卡训练配置（`train_data.yaml`（colpali-only）+ `train_1x4090.sh`）
+- [x] 阶段 0.6：评测套件与 E0 脚本（`eval_visdoc10.yaml` + `eval_E0_zeroshot.sh`）
 - [ ] 阶段 1.1：租卡跑 E0-clip / E0-zeroshot 基线评测
 - [ ] 阶段 1.2：租卡跑 200 步 LoRA 冒烟训练（E1 配置）
 - [ ] 阶段 2.1：写难负样本挖掘脚本

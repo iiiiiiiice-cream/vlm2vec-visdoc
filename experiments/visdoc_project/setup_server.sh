@@ -1,0 +1,45 @@
+#!/bin/bash
+# One-shot server bootstrap for the VisDoc project (run INSIDE the cloned repo root).
+# Downloads are server-side: zero cost on your local network quota.
+#   - training data: colpali_train_set from ModelScope (domestic, fast)
+#   - eval data:     visdoc archives from VLM2Vec/MMEB-V3 via hf-mirror
+# Usage: bash experiments/visdoc_project/setup_server.sh
+set -e
+
+export HF_ENDPOINT=${HF_ENDPOINT:-https://hf-mirror.com}
+DATA_ROOT=${DATA_ROOT:-$HOME/data}
+mkdir -p "$DATA_ROOT"
+
+echo "==> Step 0: environment check"
+nvidia-smi | head -12
+python -V
+pip list 2>/dev/null | grep -Ei "torch|transformers|peft|modelscope|huggingface" || true
+
+echo "==> Step 1: python deps (skip if already installed)"
+pip install -q modelscope "huggingface_hub[cli]" -i https://pypi.tuna.tsinghua.edu.cn/simple || true
+pip install -q -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
+
+echo "==> Step 2: training data (colpali_train_set, ~47GB, ModelScope)"
+if [ ! -f "$DATA_ROOT/colpali_train_set/data/train-00081-of-00082.parquet" ]; then
+    ok=0; i=1
+    while [ $ok -eq 0 ] && [ $i -le 8 ]; do
+        modelscope download --dataset vidore/colpali_train_set --local_dir "$DATA_ROOT/colpali_train_set" && ok=1 || { echo "retry $i failed"; sleep 20; i=$((i+1)); }
+    done
+    [ $ok -eq 1 ] && echo "colpali OK" || echo "colpali FAILED - rerun this script later (resumable)"
+else
+    echo "colpali already present, skip"
+fi
+
+echo "==> Step 3: eval data (MMEB-V3 visdoc archives via hf-mirror)"
+EVAL_ROOT="$DATA_ROOT/MMEB-V3"
+mkdir -p "$EVAL_ROOT"
+hf download VLM2Vec/MMEB-V3 --repo-type dataset --local-dir "$EVAL_ROOT" --include "visdoc*" || echo "visdoc eval download failed - rerun later (resumable)"
+
+echo "==> Step 4: materialize eval layout"
+python experiments/public/data/dataset_setup_v3.py --root "$EVAL_ROOT"
+python experiments/public/data/dataset_setup_v3.py --root "$EVAL_ROOT" --check-only
+
+echo "==> Step 5: sanity summary"
+du -sh "$DATA_ROOT"/* 2>/dev/null
+echo "DATA_ROOT=$DATA_ROOT"
+echo "Bootstrap done. Next: bash experiments/visdoc_project/eval_E0_zeroshot.sh"
