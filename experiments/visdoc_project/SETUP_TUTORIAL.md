@@ -5,6 +5,20 @@
 > 适合读者：未来的自己 / 任何从零复刻这个项目的人
 > 每个坑按【现象 / 原因 / 解决】三段式记录，可直接照抄命令
 
+## 相关链接
+
+| 资源 | 链接 |
+|---|---|
+| **本项目仓库（我的）** | https://github.com/iiiiiiiice-cream/vlm2vec-visdoc |
+| 原项目 VLM2Vec（TIGER-AI-Lab） | https://github.com/TIGER-AI-Lab/VLM2Vec |
+| VLM2Vec 官网（含排行榜） | https://tiger-ai-lab.github.io/VLM2Vec/ |
+| MMEB-V3 论文（arXiv 2604.23321） | https://arxiv.org/abs/2604.23321 |
+| MMEB-V2 论文（arXiv 2507.04590） | https://arxiv.org/abs/2507.04590 |
+| VLM2Vec V1 论文（arXiv 2410.05160） | https://arxiv.org/abs/2410.05160 |
+| MMEB-V3 数据集（HuggingFace） | https://huggingface.co/datasets/VLM2Vec/MMEB-V3 |
+| 训练数据 colpali_train_set | https://huggingface.co/datasets/vidore/colpali_train_set |
+| 训练数据（国内镜像·魔搭） | https://www.modelscope.cn/datasets/vidore/colpali_train_set |
+
 ---
 
 ## 第一部分：本地准备（Windows 电脑）
