@@ -7,8 +7,9 @@
 set -e
 
 export HF_ENDPOINT=${HF_ENDPOINT:-https://hf-mirror.com}
-DATA_ROOT=${DATA_ROOT:-$HOME/data}
-mkdir -p "$DATA_ROOT"
+DATA_ROOT=${DATA_ROOT:-$HOME/data}          # training data (big, put on data disk)
+EVAL_ROOT=${EVAL_ROOT:-$HOME/data/MMEB-V3}  # eval data (smaller, system disk ok)
+mkdir -p "$DATA_ROOT" "$EVAL_ROOT"
 
 echo "==> Step 0: environment check"
 nvidia-smi | head -12
@@ -42,7 +43,6 @@ else
 fi
 
 echo "==> Step 3: eval data (MMEB-V3 visdoc archives via hf-mirror)"
-EVAL_ROOT="$DATA_ROOT/MMEB-V3"
 mkdir -p "$EVAL_ROOT"
 hf download VLM2Vec/MMEB-V3 --repo-type dataset --local-dir "$EVAL_ROOT" --include "visdoc*" || echo "visdoc eval download failed - rerun later (resumable)"
 
