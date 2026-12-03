@@ -31,12 +31,18 @@ CU_MAJOR=$(python -c "import torch; print(torch.version.cuda.split('.')[0])")
 ABI=$(python -c "import torch; print('TRUE' if torch.compiled_with_cxx11_abi() else 'FALSE')")
 PYTAG=$(python -c "import sys; print(f'cp{sys.version_info.major}{sys.version_info.minor}')")
 FA_WHL_URL="https://github.com/Dao-AILab/flash-attention/releases/download/v${FA_VER}/flash_attn-${FA_VER}+cu${CU_MAJOR}torch${TORCH_MM}cxx11abi${ABI}-${PYTAG}-${PYTAG}-linux_x86_64.whl"
-echo "installing wheel: $FA_WHL_URL"
-# pip's find-links path rejects these wheels (filename local-version vs metadata
-# mismatch in the release), so fetch the file directly and install the local wheel.
-wget -c -O /tmp/flash_attn.whl "$FA_WHL_URL" && \
-  pip install /tmp/flash_attn.whl || \
-  echo "!! flash-attn wheel install failed - STOP and paste this to Claude before continuing"
+if python -c "import flash_attn" 2>/dev/null; then
+  echo "flash-attn already importable, skip install"
+else
+  echo "installing wheel: $FA_WHL_URL"
+  # pip's find-links path rejects these wheels (filename local-version vs metadata
+  # mismatch in the release), so fetch the file directly and install it.
+  # NOTE: the saved filename must keep the full wheel name or pip refuses it.
+  FA_WHL_FILE="/tmp/$(basename "$FA_WHL_URL")"
+  wget -c -O "$FA_WHL_FILE" "$FA_WHL_URL" && \
+    pip install "$FA_WHL_FILE" || \
+    echo "!! flash-attn wheel install failed - STOP and paste this to Claude before continuing"
+fi
 python -c "import flash_attn; print('flash_attn OK', flash_attn.__version__)" || \
   echo "!! flash_attn import failed - STOP and paste this to Claude before continuing"
 # decord (video-only dep) has no py3.12 wheel and is unused in this VisDoc project
