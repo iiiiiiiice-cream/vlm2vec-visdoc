@@ -25,7 +25,9 @@ echo "torch/cuda in image:"; python -c "import torch; print(torch.__version__, t
 pip install flash-attn --no-build-isolation \
   -f https://github.com/Dao-AILab/flash-attention/releases/ || \
   echo "!! flash-attn wheel install failed - STOP and paste this to Claude before continuing"
-pip install -q -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
+# decord (video-only dep) has no py3.12 wheel and is unused in this VisDoc project
+sed '/^decord/d' requirements.txt > /tmp/req_nodecord.txt
+pip install -q -r /tmp/req_nodecord.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
 unset http_proxy https_proxy 2>/dev/null || true   # back to direct for domestic mirrors
 
 echo "==> Step 2: training data (colpali_train_set, ~47GB, ModelScope)"
