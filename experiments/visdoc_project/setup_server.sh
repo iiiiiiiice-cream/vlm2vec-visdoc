@@ -20,12 +20,22 @@ echo "==> Step 1: python deps"
 source /etc/network_turbo 2>/dev/null || true   # AutoDL academic acceleration for github/pip
 pip install -q modelscope "huggingface_hub[cli]" -i https://pypi.tuna.tsinghua.edu.cn/simple || true
 
-# flash-attn MUST come from a prebuilt wheel (source build takes 3+ hours).
-# Wheel must match the image's torch/cuda/python - that is why the image choice matters.
+# flash-attn MUST come from a prebuilt wheel matching the image's torch/cuda/python.
+# Plain `pip install flash-attn` grabs a wheel compiled against a DIFFERENT torch
+# (e.g. torch2.4 wheel on a torch2.5 image -> undefined-symbol crash at import),
+# so pin the exact local-version tag derived from the running torch.
 echo "torch/cuda in image:"; python -c "import torch; print(torch.__version__, torch.version.cuda)"
-pip install flash-attn --no-build-isolation \
+FA_VER=2.8.3.post2
+TORCH_MM=$(python -c "import torch; print('.'.join(torch.__version__.split('+')[0].split('.')[:2]))")
+CU_MAJOR=$(python -c "import torch; print(torch.version.cuda.split('.')[0])")
+ABI=$(python -c "import torch; print('TRUE' if torch.compiled_with_cxx11_abi() else 'FALSE')")
+FA_PIN="flash-attn==${FA_VER}+cu${CU_MAJOR}torch${TORCH_MM}cxx11abi${ABI}"
+echo "installing pinned: $FA_PIN"
+pip install "$FA_PIN" --no-build-isolation \
   -f https://github.com/Dao-AILab/flash-attention/releases/ || \
   echo "!! flash-attn wheel install failed - STOP and paste this to Claude before continuing"
+python -c "import flash_attn; print('flash_attn OK', flash_attn.__version__)" || \
+  echo "!! flash_attn import failed - STOP and paste this to Claude before continuing"
 # decord (video-only dep) has no py3.12 wheel and is unused in this VisDoc project
 sed '/^decord/d' requirements.txt > /tmp/req_nodecord.txt
 pip install -q -r /tmp/req_nodecord.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
