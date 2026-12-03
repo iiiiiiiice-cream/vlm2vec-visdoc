@@ -15,9 +15,18 @@ nvidia-smi | head -12
 python -V
 pip list 2>/dev/null | grep -Ei "torch|transformers|peft|modelscope|huggingface" || true
 
-echo "==> Step 1: python deps (skip if already installed)"
+echo "==> Step 1: python deps"
+source /etc/network_turbo 2>/dev/null || true   # AutoDL academic acceleration for github/pip
 pip install -q modelscope "huggingface_hub[cli]" -i https://pypi.tuna.tsinghua.edu.cn/simple || true
+
+# flash-attn MUST come from a prebuilt wheel (source build takes 3+ hours).
+# Wheel must match the image's torch/cuda/python - that is why the image choice matters.
+echo "torch/cuda in image:"; python -c "import torch; print(torch.__version__, torch.version.cuda)"
+pip install flash-attn --no-build-isolation \
+  -f https://github.com/Dao-AILab/flash-attention/releases/ || \
+  echo "!! flash-attn wheel install failed - STOP and paste this to Claude before continuing"
 pip install -q -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
+unset http_proxy https_proxy 2>/dev/null || true   # back to direct for domestic mirrors
 
 echo "==> Step 2: training data (colpali_train_set, ~47GB, ModelScope)"
 if [ ! -f "$DATA_ROOT/colpali_train_set/data/train-00081-of-00082.parquet" ]; then
