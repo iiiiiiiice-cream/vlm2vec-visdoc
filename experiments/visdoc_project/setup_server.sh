@@ -29,10 +29,13 @@ FA_VER=2.8.3.post2
 TORCH_MM=$(python -c "import torch; print('.'.join(torch.__version__.split('+')[0].split('.')[:2]))")
 CU_MAJOR=$(python -c "import torch; print(torch.version.cuda.split('.')[0])")
 ABI=$(python -c "import torch; print('TRUE' if torch.compiled_with_cxx11_abi() else 'FALSE')")
-FA_PIN="flash-attn==${FA_VER}+cu${CU_MAJOR}torch${TORCH_MM}cxx11abi${ABI}"
-echo "installing pinned: $FA_PIN"
-pip install "$FA_PIN" --no-build-isolation \
-  -f https://github.com/Dao-AILab/flash-attention/releases/ || \
+PYTAG=$(python -c "import sys; print(f'cp{sys.version_info.major}{sys.version_info.minor}')")
+FA_WHL_URL="https://github.com/Dao-AILab/flash-attention/releases/download/v${FA_VER}/flash_attn-${FA_VER}+cu${CU_MAJOR}torch${TORCH_MM}cxx11abi${ABI}-${PYTAG}-${PYTAG}-linux_x86_64.whl"
+echo "installing wheel: $FA_WHL_URL"
+# pip's find-links path rejects these wheels (filename local-version vs metadata
+# mismatch in the release), so fetch the file directly and install the local wheel.
+wget -c -O /tmp/flash_attn.whl "$FA_WHL_URL" && \
+  pip install /tmp/flash_attn.whl || \
   echo "!! flash-attn wheel install failed - STOP and paste this to Claude before continuing"
 python -c "import flash_attn; print('flash_attn OK', flash_attn.__version__)" || \
   echo "!! flash_attn import failed - STOP and paste this to Claude before continuing"
