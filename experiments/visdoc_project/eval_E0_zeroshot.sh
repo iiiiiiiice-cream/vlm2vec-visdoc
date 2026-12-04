@@ -4,7 +4,7 @@
 set -e
 export HF_ENDPOINT=${HF_ENDPOINT:-https://hf-mirror.com}
 
-EVAL_ROOT=${EVAL_ROOT:-$HOME/data/MMEB-V3}
+EVAL_ROOT=${EVAL_ROOT:-/root/autodl-tmp/MMEB-V3}
 OUT=${OUT:-$HOME/experiments/E0_zeroshot}
 mkdir -p "$OUT"
 

@@ -7,8 +7,9 @@
 set -e
 
 export HF_ENDPOINT=${HF_ENDPOINT:-https://hf-mirror.com}
-DATA_ROOT=${DATA_ROOT:-$HOME/data}          # training data (big, put on data disk)
-EVAL_ROOT=${EVAL_ROOT:-$HOME/data/MMEB-V3}  # eval data (smaller, system disk ok)
+DATA_ROOT=${DATA_ROOT:-/root/autodl-tmp}
+EVAL_ROOT=${EVAL_ROOT:-$DATA_ROOT/MMEB-V3}  # eval archives are 35G+: must live on the data disk
+export DATA_ROOT EVAL_ROOT
 mkdir -p "$DATA_ROOT" "$EVAL_ROOT"
 
 echo "==> Step 0: environment check"
@@ -61,13 +62,26 @@ else
     echo "colpali already present, skip"
 fi
 
-echo "==> Step 3: eval data (MMEB-V3 visdoc archives via hf-mirror)"
+echo "==> Step 3: eval data (visdoc archives; official HF via academic acceleration)"
+source /etc/network_turbo 2>/dev/null || true
+export HF_ENDPOINT=https://huggingface.co HF_HUB_DISABLE_XET=1
 mkdir -p "$EVAL_ROOT"
-hf download VLM2Vec/MMEB-V3 --repo-type dataset --local-dir "$EVAL_ROOT" --include "visdoc*" || echo "visdoc eval download failed - rerun later (resumable)"
+ok=0; i=1
+while [ $ok -eq 0 ] && [ $i -le 6 ]; do
+  hf download VLM2Vec/MMEB-V3 --repo-type dataset --local-dir "$EVAL_ROOT" --include "visdoc*" && ok=1 || { echo "--- eval download attempt $i failed, retry in 15s ---"; sleep 15; i=$((i+1)); }
+done
+[ $ok -eq 1 ] && echo "eval download OK" || echo "eval download FAILED after retries - rerun script later (resumable)"
+unset http_proxy https_proxy 2>/dev/null || true
 
-echo "==> Step 4: materialize eval layout"
-python experiments/public/data/dataset_setup_v3.py --root "$EVAL_ROOT"
-python experiments/public/data/dataset_setup_v3.py --root "$EVAL_ROOT" --check-only
+echo "==> Step 4: materialize visdoc eval layout only (other modalities not downloaded)"
+python - <<'PY'
+from pathlib import Path
+import os, sys
+sys.path.insert(0, "experiments/public/data")
+from dataset_setup_v3 import prepare_visdoc_tasks
+prepare_visdoc_tasks(Path(os.environ["EVAL_ROOT"]).resolve())
+print("[done] visdoc-tasks materialized")
+PY
 
 echo "==> Step 5: sanity summary"
 du -sh "$DATA_ROOT"/* 2>/dev/null
