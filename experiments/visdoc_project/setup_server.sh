@@ -70,6 +70,27 @@ print("NumPy conversion:", pa.array(np.array([1, 2, 3])).to_numpy())
 print("Dependency check passed")
 PY
 python -m pip check || echo "pip check reported conflicts - review before training"
+
+# requirements.txt is incomplete vs the import chain: eval.py pulls in all-modality
+# dataset modules that import torchaudio/soundfile/decord/lightning at module level.
+pip install -q "torchaudio==2.5.1" --no-deps --index-url https://download.pytorch.org/whl/cu124 || \
+  echo "!! torchaudio install failed - STOP and paste this to Claude"
+pip install -q soundfile lightning imageio -i https://pypi.tuna.tsinghua.edu.cn/simple
+# decord has no cp312 wheel; --only-binary makes pip fail fast instead of a doomed source build.
+# The import chain only needs the names to exist (visdoc never touches video at runtime).
+if ! pip install -q decord --only-binary :all: -i https://pypi.tuna.tsinghua.edu.cn/simple; then
+  SP=$(python -c 'import site; print(site.getsitepackages()[0])')
+  cat > "$SP/decord.py" <<'EOF'
+class VideoReader:
+    pass
+
+def cpu():
+    return 0
+EOF
+  echo "decord not installable on py3.12 - wrote import stub at $SP/decord.py (visdoc-only)"
+fi
+python -c "import src.data; print('src.data import chain OK')" || \
+  echo "!! data import chain broken - STOP and paste this to Claude"
 unset http_proxy https_proxy 2>/dev/null || true   # back to direct for domestic mirrors
 
 echo "==> Step 2: training data (colpali_train_set, ~47GB, ModelScope)"
