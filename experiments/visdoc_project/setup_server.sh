@@ -73,8 +73,12 @@ python -m pip check || echo "pip check reported conflicts - review before traini
 
 # requirements.txt is incomplete vs the import chain: eval.py pulls in all-modality
 # dataset modules that import torchaudio/soundfile/decord/lightning at module level.
-pip install -q "torchaudio==2.5.1" --no-deps --index-url https://download.pytorch.org/whl/cu124 || \
-  echo "!! torchaudio install failed - STOP and paste this to Claude"
+# Something in requirements.txt also upgrades torch (quiet mode hid it), which breaks
+# the flash-attn wheel and torchaudio ABI -> pin the whole trio back to the image's
+# original cu124 stack AFTER all other installs.
+IDX=https://download.pytorch.org/whl/cu124
+pip install -q torch==2.5.1 torchvision==0.20.1 torchaudio==2.5.1 --index-url $IDX || \
+  echo "!! torch trio reinstall failed - STOP and paste this to Claude"
 pip install -q soundfile lightning imageio -i https://pypi.tuna.tsinghua.edu.cn/simple
 # decord has no cp312 wheel; --only-binary makes pip fail fast instead of a doomed source build.
 # The import chain only needs the names to exist (visdoc never touches video at runtime).
