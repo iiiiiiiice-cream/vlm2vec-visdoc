@@ -49,9 +49,27 @@ python -c "import flash_attn; print('flash_attn OK', flash_attn.__version__)" ||
 # decord (video-only dep) has no py3.12 wheel and is unused in this VisDoc project
 sed '/^decord/d' requirements.txt > /tmp/req_nodecord.txt
 pip install -q -r /tmp/req_nodecord.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
-# repo pins numpy==1.26.4 but the image's datasets 5.x needs pyarrow>=21 which needs numpy>=2.
+# repo pins numpy==1.26.4 but the image's datasets 5.x needs pyarrow>=21, and pyarrow>=21
+# requires numpy>=2 for interop (pyarrow 16 works with 1.26 but datasets 5 needs >=21).
 # torch 2.5.1 / transformers 4.52.3 both support numpy 2 -> upgrade numpy after requirements.
 pip install -q "numpy>=2" "pyarrow>=21" -i https://pypi.tuna.tsinghua.edu.cn/simple
+# functional import check: fail fast instead of discovering breakage during eval
+python - <<'PY' || exit 1
+import numpy as np
+import pyarrow as pa
+import datasets
+from datasets import Dataset
+
+print("numpy:", np.__version__)
+print("pyarrow:", pa.__version__)
+print("datasets:", datasets.__version__)
+
+print("JSON type:", pa.json_())
+print("Dataset:", Dataset.from_dict({"x": [1, 2, 3]})[:])
+print("NumPy conversion:", pa.array(np.array([1, 2, 3])).to_numpy())
+print("Dependency check passed")
+PY
+python -m pip check || echo "pip check reported conflicts - review before training"
 unset http_proxy https_proxy 2>/dev/null || true   # back to direct for domestic mirrors
 
 echo "==> Step 2: training data (colpali_train_set, ~47GB, ModelScope)"
