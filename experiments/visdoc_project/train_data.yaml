@@ -4,7 +4,7 @@
 # Set VISDOC_DATA_DIR to the folder containing colpali_train_set/.
 colpali_train_set:
     dataset_parser: vidore
-    dataset_name: ${VISDOC_DATA_DIR}/colpali_train_set
+    dataset_path: ${VISDOC_DATA_DIR}/colpali_train_set/data/train-*.parquet
     weight: 10
 # visrag-indomain:
 #     dataset_parser: visrag
