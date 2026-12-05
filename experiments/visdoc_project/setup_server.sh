@@ -49,10 +49,9 @@ python -c "import flash_attn; print('flash_attn OK', flash_attn.__version__)" ||
 # decord (video-only dep) has no py3.12 wheel and is unused in this VisDoc project
 sed '/^decord/d' requirements.txt > /tmp/req_nodecord.txt
 pip install -q -r /tmp/req_nodecord.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
-# repo pins numpy==1.26.4 but the image's datasets 5.x needs pyarrow>=21, and pyarrow>=21
-# requires numpy>=2 for interop (pyarrow 16 works with 1.26 but datasets 5 needs >=21).
-# torch 2.5.1 / transformers 4.52.3 both support numpy 2 -> upgrade numpy after requirements.
-pip install -q "numpy>=2" "pyarrow>=21" -i https://pypi.tuna.tsinghua.edu.cn/simple
+# Official env export (olm2vec_env_export.yml) pins accelerate==1.11.0 with
+# transformers==4.52.3 - other versions hit AcceleratorState init bugs.
+pip install -q "accelerate==1.11.0" -i https://pypi.tuna.tsinghua.edu.cn/simple
 # functional import check: fail fast instead of discovering breakage during eval
 python - <<'PY' || exit 1
 import numpy as np
