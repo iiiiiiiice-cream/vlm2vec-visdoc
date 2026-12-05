@@ -2,6 +2,7 @@
 # E0-zeroshot: evaluate raw Qwen2-VL-2B (no training) as a retriever on the 10-dataset suite.
 # Usage: bash experiments/visdoc_project/eval_E0_zeroshot.sh
 set -e
+set -o pipefail   # without this, `python ... | tee` hides eval.py failures (exit code comes from tee)
 export HF_ENDPOINT=${HF_ENDPOINT:-https://hf-mirror.com}
 
 EVAL_ROOT=${EVAL_ROOT:-/root/autodl-tmp/MMEB-V3}

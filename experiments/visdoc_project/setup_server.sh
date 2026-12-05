@@ -49,6 +49,8 @@ python -c "import flash_attn; print('flash_attn OK', flash_attn.__version__)" ||
 # decord (video-only dep) has no py3.12 wheel and is unused in this VisDoc project
 sed '/^decord/d' requirements.txt > /tmp/req_nodecord.txt
 pip install -q -r /tmp/req_nodecord.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
+# repo pins numpy==1.26.4 but recent pyarrow wheels require numpy>=2 -> pin pyarrow back
+pip install -q "pyarrow==16.1.0" -i https://pypi.tuna.tsinghua.edu.cn/simple
 unset http_proxy https_proxy 2>/dev/null || true   # back to direct for domestic mirrors
 
 echo "==> Step 2: training data (colpali_train_set, ~47GB, ModelScope)"
