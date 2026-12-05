@@ -1,7 +1,7 @@
 # 从零到 4090 开跑：全流程复刻教程 + 踩坑实录
 
 > 项目：VLM2Vec 视觉文档检索（个人简历项目）
-> 记录时间：2026-11-25 ～ 2026-12-03
+> 记录时间：2026-11-25 ～ 2026-12-05
 > 适合读者：未来的自己 / 任何从零复刻这个项目的人
 > 每个坑按【现象 / 原因 / 解决】三段式记录，可直接照抄命令
 
@@ -423,7 +423,79 @@ Bootstrap done. Next: bash experiments/visdoc_project/eval_E0_zeroshot.sh
 
 ---
 
-## 第五部分：踩坑速查表（一页版）
+## 第六部分：评测启动篇（12月4–5日实录，坑 15–25）
+
+数据就绪后启动 E0 评测，两天连踩 11 个坑，集中在**存储布局**和**依赖版本**两类。
+
+#### 坑 15：评测数据塞爆系统盘
+- **现象**：hf 下载警告 `Not enough free disk space`（要下 23.1GB 文件，系统盘只剩 18GB）
+- **原因**：visdoc 评测包压缩后共 **35GB+**（images 23.1GB + data 12.4GB），而系统盘只有 30GB——前期低估了体积
+- **解决**：购买 AutoDL **文件存储**（¥0.01/GB/日，20GB 内免费，同地域自动挂载 `/root/autodl-fs`），`EVAL_ROOT` 指向它；已下的断点用 `mv` 搬过去可以续传
+
+#### 坑 16：数据盘扩容库存为 0
+- **现象**：扩容页面显示“可扩容的为 0，主机磁盘物理容量有限”
+- **原因**：宿主机磁盘被其他用户占满，扩容不是想扩就能扩
+- **解决**：改走文件存储（坑 15 的方案）；或换一台库存充足的主机重来
+
+#### 坑 17：关机后 GPU 被租走
+- **现象**：再次开机报“该主机空闲 GPU 不足：0 卡”，提供克隆实例/无卡模式/等待三个选项
+- **原因**：按量计费实例**关机即释放 GPU** 给他人租用（数据盘和系统盘保留）
+- **解决**：等待后重试开机（本次等到卡释放、直接开回原机，所有数据都在）；实在不行选“克隆实例”——系统盘完整复制、同地域文件存储自动挂载，**但数据盘（colpali 44GB）不随克隆，需要重下**
+- **教训**：关机 ≠ 退租，数据都保留；但 GPU 不保证随时有，长时间不用考虑无卡模式（约 ¥0.1/时）
+
+#### 坑 18：长命令粘贴折断（复发 ×3）
+- **现象**：`bash` 被断成单独一行（误开子 shell、重放欢迎横幅）；`import torch` 被断成两行（SyntaxError）
+- **原因**：网页终端把视觉换行变成真实换行
+- **解决**：命令控制在约 70 字符内；长 URL 用变量中转；复杂 python 用 echo 逐行写文件再执行
+
+#### 坑 19：numpy / pyarrow / datasets 三角依赖
+- **现象**：镜像自带 pyarrow 26 报 `requires NumPy 2.0 or newer`；降到 pyarrow 16 后 datasets 5.0.1 又报 `module 'pyarrow' has no attribute 'json_'`
+- **原因**：仓库锁 `numpy==1.26.4`，镜像的 datasets 5.x 要 pyarrow≥21，而 **pyarrow≥21 在互操作时硬性要求 numpy≥2**——两头堵
+- **解决**：`pip install -U numpy "pyarrow>=21"`（torch 2.5.1 / transformers 4.52.3 均官方支持 numpy 2）
+- **反面教材**：“保留 numpy 1.26.4 + 固定 pyarrow 21.0.0”的组合不可行——pyarrow 21 的 numpy≥2 是运行时硬检查，会在同一条报错上再摔一次
+
+#### 坑 20：requirements.txt 相对 import 链不完整（四连缺包）
+- **现象**：修完 torchaudio 报 soundfile → 修完报 decord → 修完报 lightning
+- **原因**：eval.py 的 import 链把**全部 8 个模态**的数据集模块拉进来，音频/视频/文本模块在文件顶部 import 这些包；官方集群环境装了但清单没写
+- **解决**：`pip install torchaudio==2.5.1 --no-deps`（配 cu124 官方源）+ `pip install soundfile lightning imageio`；decord 意外发现镜像自带 0.6.0 可用
+- **方法论**：修缺包前先 `grep -rn "import xxx" src/` 扫整条 import 链，一次补齐，别挤牙膏
+
+#### 坑 21：torch 被悄悄升级（最隐蔽的一个）
+- **现象**：torchaudio 报 `undefined symbol: _ZNK5torch8autograd4Node4nameEv`
+- **诊断**：`python -c "import torch; print(torch.__version__)"` → 竟是 **2.15.0+cu132**（应为 2.5.1+cu124）
+- **原因**：某次批量 pip 安装（`-q` 静默模式）顺带把 torch 升级了；新 torch 的 C++ ABI 与按 torch 2.5 编译的 flash-attn/torchaudio 全部错位
+- **解决**：三件套整体钉回——
+  ```bash
+  IDX=https://download.pytorch.org/whl/cu124
+  pip install torch==2.5.1 torchvision==0.20.1 torchaudio==2.5.1 --index-url $IDX
+  ```
+- **铁律**：`undefined symbol` 类报错 = 二进制包与 torch 版本不匹配，第一反应查 `torch.__version__`；装完任何东西复测一次版本
+
+#### 坑 22：accelerate 太新
+- **现象**：`accelerate 1.16.0 requires torch>=2.6.0`
+- **解决**：`pip install "accelerate==1.6.0"`（与 torch 2.5.1 同代）；训练（Trainer）依赖 accelerate，不修会在 E1 阶段炸
+
+#### 坑 23：`| tee` 吞掉错误退出码
+- **现象**：eval.py 已崩溃，脚本仍打印 `Scores written under ...`，造成成功假象
+- **原因**：bash 管道默认取**最后一个命令**（tee）的退出码，tee 永远成功
+- **解决**：脚本开头 `set -e` **加** `set -o pipefail`——只加 `set -e` 对管道无效
+
+#### 坑 24：hf-mirror 慢 + xet 传输层报错
+- **现象**：评测包 65KB/s（预计 97 小时）+ `OSError: I/O error: error decoding response body`
+- **解决**：换通道——`source /etc/network_turbo` + `HF_ENDPOINT=https://huggingface.co` + `HF_HUB_DISABLE_XET=1`，速度回到 2–7MB/s（xet 是 HF 新传输层，其 CDN 与部分网络不合）
+
+#### 坑 25：dataset_setup_v3 要求解压全部模态
+- **现象**：`FileNotFoundError: image_tasks/mmeb_v1.tar.gz`
+- **原因**：脚本的 main() 无条件准备 8 个模态的数据，而我们只下载了 visdoc
+- **解决**：绕过 main，直接调用 visdoc 专用函数：
+  ```python
+  from dataset_setup_v3 import prepare_visdoc_tasks
+  prepare_visdoc_tasks(root)
+  ```
+
+---
+
+## 第七部分：踩坑速查表（一页版）
 
 | # | 现象 | 一句话原因 | 一条命令解决 |
 |---|---|---|---|
@@ -440,17 +512,30 @@ Bootstrap done. Next: bash experiments/visdoc_project/eval_E0_zeroshot.sh
 | 11 | flash-attn 抓错 torch 版 | pip 不读包名里的 torch 标签 | 按 torch 实况锁定包名 |
 | 12 | 弃用预编译包转源码编译 | 包元数据和文件名版本不一致 | wget 直下 wheel + 本地安装 |
 | 13 | not a valid wheel filename | 安装包文件被改名 | 文件名保留完整原始包名 |
-| 14 | decord 装不上 | py3.12 无 wheel 且用不到 | `sed '/^decord/d'` 剔除 |
+| 14 | decord 装不上 | py3.12 无 wheel 且用不到 | `sed '/^decord/d'` 剔除（后证实镜像自带 0.6.0） |
+| 15 | Not enough free disk space | 评测包 35G+ > 系统盘 30G | 文件存储挂 `/root/autodl-fs`，EVAL_ROOT 指过去 |
+| 16 | 可扩容为 0 | 宿主机磁盘被占满 | 文件存储 / 换主机 |
+| 17 | 空闲 GPU 不足 | 关机即释放 GPU | 等待重开；克隆实例(数据盘不随行) |
+| 18 | 粘贴折断(复发) | 网页终端换行 | 命令≤70字符 / echo 写文件 |
+| 19 | pyarrow/datasets 版本三角 | 仓库锁 numpy1.26 vs 新 pyarrow 要 numpy2 | `pip install -U numpy "pyarrow>=21"` |
+| 20 | 缺包四连(torchaudio 等) | requirements 相对 import 链不完整 | grep 全链一次补齐 |
+| 21 | undefined symbol | torch 被静默升级到 2.15+cu132 | 三件套钉回 2.5.1+cu124，复测版本 |
+| 22 | accelerate 要 torch≥2.6 | 装太新 | `pip install "accelerate==1.6.0"` |
+| 23 | 崩溃仍打印成功信息 | `\| tee` 吞退出码 | `set -e` + `set -o pipefail` |
+| 24 | 下载 65KB/s + xet 报错 | 镜像慢 + xet 传输层不合 | turbo + 官方站 + `HF_HUB_DISABLE_XET=1` |
+| 25 | 找不到 image_tasks 压缩包 | setup 脚本要全模态 | 直接调 `prepare_visdoc_tasks()` |
 
 ---
 
-## 第六部分：当前进度与下一步
+## 第八部分：当前进度与下一步
 
 - [x] 本地 git + GitHub（仓库已 Public）
 - [x] 实验计划 / 训练配置 / 评测配置（experiments/visdoc_project/）
 - [x] 租卡（AutoDL 4090，按量计费，镜像 PyTorch2.5.1/3.12/cu124）
 - [x] 环境就绪（flash-attn 双层验证通过）
-- [ ] 数据下载（setup_server.sh 运行中）
+- [x] 数据就绪（colpali 50G 数据盘 + visdoc 评测包 35G 文件存储）
+- [x] 依赖地狱清零（坑 15–25 全部修复，torch 钉回 2.5.1+cu124）
+- [ ] **E0-zeroshot 评测运行中**（2026-12-05 16:31 启动，10 个数据集）
 - [ ] E0-zeroshot 基线评测（数据就绪后执行）：
 
 ```bash
