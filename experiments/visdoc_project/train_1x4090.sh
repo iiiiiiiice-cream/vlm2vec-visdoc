@@ -10,10 +10,15 @@
 
 set -e
 
-OUTPUT_ROOT=${OUTPUT_ROOT:-$HOME/experiments}
-VISDOC_DATA_DIR=${VISDOC_DATA_DIR:-$HOME/data}
+OUTPUT_ROOT=${OUTPUT_ROOT:-/root/autodl-fs/experiments}
+VISDOC_DATA_DIR=${VISDOC_DATA_DIR:-/root/autodl-tmp}
 MAX_STEPS=${MAX_STEPS:-5000}
 EXP_TAG=${EXP_TAG:-E1_random}
+# datasets arrow cache is ~1x the parquet size (44G): must live on the big file storage,
+# not ~/.cache (system disk 30G) or the data disk (holds the raw parquet already).
+export HF_DATASETS_CACHE=${HF_DATASETS_CACHE:-/root/autodl-fs/hf_cache/datasets}
+export TMPDIR=${TMPDIR:-/root/autodl-fs/visdoc_tmp}
+mkdir -p "$HF_DATASETS_CACHE" "$TMPDIR"
 
 export HF_ENDPOINT=${HF_ENDPOINT:-https://hf-mirror.com}
 export WANDB_DISABLED=${WANDB_DISABLED:-true}
