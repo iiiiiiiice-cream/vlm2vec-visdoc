@@ -42,7 +42,10 @@
 | 实验 | arxivqa | docvqa | infovqa | tabfquad | esg_v2 | econ_v2 | chartqa | slidevqa | vidoseek | mmlong | **平均** |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | E0-clip | | | | | | | | | | | |
-| E0-zeroshot | | | | | | | | | | | |
+| E0-zeroshot | 0.9 | 0.6 | 0.2 | 3.8 | 0.5 | 0.5 | 1.0 | 0.0 | 0.1 | 0.1 | **0.8** |
+
+> E0-zeroshot（2026-12-05，AutoDL 4090）：未微调 Qwen2-VL-2B 直接池化作检索器，nDCG@5（%），平均 0.78% ≈ 随机水平。
+> 完整指标（hit@1/recall 等）见服务器 `/root/experiments/E0_zeroshot/*_score.json`。SlideVQA 全线为 0。
 | E1-random | | | | | | | | | | | |
 | E2-hardneg | | | | | | | | | | | |
 
@@ -77,7 +80,8 @@
 - [x] 阶段 0.4（改版）：数据改为**服务器端下载**（省本地流量）：`setup_server.sh`（colpali 走 ModelScope + visdoc 评测集走 hf-mirror）；本地仅留 1 分片样本（可选）
 - [x] 阶段 0.5：精简单卡训练配置（`train_data.yaml`（colpali-only）+ `train_1x4090.sh`）
 - [x] 阶段 0.6：评测套件与 E0 脚本（`eval_visdoc10.yaml` + `eval_E0_zeroshot.sh`）
-- [ ] 阶段 1.1：租卡跑 E0-clip / E0-zeroshot 基线评测
+- [x] 阶段 1.1a：E0-zeroshot 基线评测 ✅（2026-12-05，平均 nDCG@5 = 0.78% ≈ 随机）
+- [ ] 阶段 1.1b：E0-clip 基线（需自写脚本，框架不含 CLIP，优先级低）
 - [ ] 阶段 1.2：租卡跑 200 步 LoRA 冒烟训练（E1 配置）
 - [ ] 阶段 2.1：写难负样本挖掘脚本
 - [ ] 阶段 2.2：collator + loss 改造（本地 CPU 单测）
