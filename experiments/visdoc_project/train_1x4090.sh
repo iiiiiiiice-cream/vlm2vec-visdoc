@@ -31,7 +31,10 @@ mkdir -p "$EXP_DIR"
 echo "EXP_DIR=$EXP_DIR"
 echo "VISDOC_DATA_DIR=$VISDOC_DATA_DIR"
 
-CUDA_VISIBLE_DEVICES=0 torchrun --nproc_per_node=1 --master_port=2207 --max_restarts=0 train.py \
+# Single GPU: plain python, NOT torchrun. torchrun's distributed env vars trip an
+# accelerate-1.6 state bug (AcceleratorState._reset_state AttributeError in Trainer init).
+# CUDA_VISIBLE_DEVICES=0 torchrun --nproc_per_node=1 --master_port=2207 --max_restarts=0 train.py \
+CUDA_VISIBLE_DEVICES=0 python train.py \
     --lora --lora_r 16 --lora_alpha 64 \
     --model_name Qwen/Qwen2-VL-2B-Instruct \
     --bf16 --pooling eos --normalize True --temperature 0.02 \
