@@ -87,7 +87,7 @@ def main():
     with open(data_args.dataset_config, 'r') as yaml_file:
         dataset_config = yaml.safe_load(yaml_file)
         data_basedir = os.path.expanduser(os.path.expandvars(data_args.data_basedir)) if data_args.data_basedir else None
-        path_keys = {"data_path", "image_dir", "frame_root", "audio_root", "video_root"}
+        path_keys = {"data_path", "image_dir", "frame_root", "audio_root", "video_root", "dataset_name"}
         for _, task_config in dataset_config.items():
             if not isinstance(task_config, dict):
                 continue
